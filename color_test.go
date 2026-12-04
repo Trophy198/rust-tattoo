@@ -145,3 +145,29 @@ func TestInkSelectionBeforeDrawing(t *testing.T) {
 		}
 	}
 }
+
+// No ink is as light as white or pale skin. They belong with the light grey
+// rather than with yellow, which is merely the brightest ink.
+func TestPaleColoursAvoidYellow(t *testing.T) {
+	var palette [32]lab
+	for i, c := range referenceInks {
+		palette[i] = toLab(c)
+	}
+	pick := func(rgb uint32) int { return int(nearestInk(toLab(rgb), &palette)) - 1 }
+	for _, pale := range []uint32{0xffffff, 0xf8f8f8, 0xf8e8d8, 0xf8e8d0, 0xf8e0d0, 0xf8f0e0, 0xffd5b5} {
+		if got := pick(pale); got != 2 {
+			t.Errorf("#%06x matched ink %d, want light grey", pale, got)
+		}
+	}
+	// Genuinely yellow sources keep their ink, and every ink matches itself.
+	for _, yellow := range []uint32{0xfff066, 0xffe94a, 0xf2dc3c} {
+		if got := pick(yellow); got != 15 {
+			t.Errorf("#%06x matched ink %d, want yellow", yellow, got)
+		}
+	}
+	for i, c := range referenceInks {
+		if got := pick(c); got != i {
+			t.Errorf("ink %d matched %d", i, got)
+		}
+	}
+}
