@@ -1,4 +1,4 @@
-Rust Tattoo v6.3 • Windows 11
+Rust Tattoo v6.4 • Windows 11
 
 Getting started
 1. Extract the ZIP and run RustTattoo.exe. Use x64 for Intel/AMD PCs or arm64 for Windows on Arm. The Language control sits above the paint settings. On first launch, a Korean Windows display language selects Korean; other display languages select English. Choose 한국어 or English to switch immediately. Your preference is saved for the next launch.

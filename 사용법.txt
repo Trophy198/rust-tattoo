@@ -1,4 +1,4 @@
-Rust Tattoo v6.3 · Windows 11
+Rust Tattoo v6.4 · Windows 11
 스티커로 배치하고 F8로 그리기
 
 첫 실행은 Windows 표시 언어가 한국어이면 한국어, 그 외에는 영어로 열립니다. 그리기 설정 옆의 ‘언어 / Language’에서 한국어 또는 English를 선택하세요. 즉시 바뀌며 다음 실행에도 기억합니다.
