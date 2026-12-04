@@ -275,7 +275,8 @@ func startRun(action runAction) {
 		r.tour = outline(p.fit)
 	} else if autoColor() {
 		r.colors = &inkSequence{grid: game.grid, layers: p.passes, live: gamePalette{game.window, game.grid},
-			patience: eventsWithin(576*time.Millisecond, interval(), 18), recheck: eventsWithin(1536*time.Millisecond, interval(), 48)}
+			patience: eventsWithin(576*time.Millisecond, interval(), 18), recheck: eventsWithin(1536*time.Millisecond, interval(), 48),
+			hold: eventsWithin(swatchHold, interval(), 1)}
 	} else {
 		r.path = penPath{strokes: p.strokes}
 	}

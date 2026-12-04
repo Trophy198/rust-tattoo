@@ -19,7 +19,7 @@ Look for “Brush positions saved”. F10 cancels marking. The positions are reu
 Color mode chooses the closest visible palette inks and paints one ink at a time. Line art, Photo (dither) and Fine B&W use the ink you select in Rust. For fine line art, select black ink, choose Fine B&W and start with threshold 160. It shades with dots and uses 1 px row spacing. For a photo, crop unnecessary margins before placing it. Row spacing is the distance between rows in the plan. Rust's SPACING controls brush stamps within a stroke.
 
 Speed
-Input speed is the delay between mouse inputs, and each input has to land in a game frame of its own. 32 ms is the default. Use 20 or 16 ms at a steady 60 FPS or more, 12 ms around 100 FPS and 8 ms around 144 FPS. Increase the interval if strokes go missing or join together.
+Input speed is the delay between mouse inputs, and each input has to land in a game frame of its own. 32 ms is the default. Use 20 or 16 ms at a steady 60 FPS or more, 12 ms around 100 FPS and 8 ms around 144 FPS. Increase the interval if strokes go missing or join together. In color mode the clicks that pick an ink always use a slow, fixed pace, and a click the game missed is repeated up to three times.
 Drag step is the distance the pointer covers per input while a stroke is held. 6 or 12 px shortens long strokes. Return to 3 px if lines break on curved areas.
 Fast press moves to the start of a stroke and presses in a single input, which saves one input per stroke and helps most in Photo (dither) and Fine B&W. Turn it off if unwanted lines appear between strokes.
 All three default to the original, slowest input. Try a change on a small design first. The estimated time follows the settings, and they can be changed between a pause and F5.
