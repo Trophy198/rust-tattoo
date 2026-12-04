@@ -176,6 +176,7 @@ func (f *fakeSurface) send(e penEvent) error {
 	switch e.kind {
 	case press:
 		f.left = true
+		f.pos = e.at
 	case release:
 		f.left = false
 	case move:

@@ -20,6 +20,10 @@ func (s gameSurface) leftDown() bool                      { return keyDown(1) }
 func (s gameSurface) send(e penEvent) error {
 	switch e.kind {
 	case press:
+		if jumpPress {
+			// One input moves the pointer and then presses, in that order.
+			return putMouse(absoluteMove|2, e.at, s.screen)
+		}
 		return putMouse(2, e.at, s.screen)
 	case release:
 		return putMouse(4, e.at, s.screen)
@@ -40,7 +44,7 @@ var game struct {
 	editorLayout
 }
 
-const timerID = 1
+const traceInterval = 25
 const shrinkKey = 6
 const growKey = 7
 
@@ -209,6 +213,7 @@ const (
 func startRun(action runAction) {
 	trace := action == traceOutline
 	session := game.session
+	applyPacing()
 	if action == resumePaint {
 		if session == nil {
 			status(tr("이어 그릴 작업이 없습니다. F8로 시작하세요."))
@@ -269,7 +274,8 @@ func startRun(action runAction) {
 	if trace {
 		r.tour = outline(p.fit)
 	} else if autoColor() {
-		r.colors = &inkSequence{grid: game.grid, layers: p.passes, live: gamePalette{game.window, game.grid}}
+		r.colors = &inkSequence{grid: game.grid, layers: p.passes, live: gamePalette{game.window, game.grid},
+			patience: eventsWithin(576*time.Millisecond, interval(), 18), recheck: eventsWithin(1536*time.Millisecond, interval(), 48)}
 	} else {
 		r.path = penPath{strokes: p.strokes}
 	}
@@ -283,28 +289,28 @@ func startRun(action runAction) {
 	game.run = r
 	var e jobEstimate
 	if trace {
-		e = estimateJob(len(r.tour), 25, false, 100)
+		e = estimateJob(len(r.tour), traceInterval, false, 100)
 	} else {
 		e = estimateJob(p.ticks, interval(), checked(ui.brush), session.brush.opacity)
 	}
 	game.clock = newJobClock(e, time.Now())
-	ms := e.step.Milliseconds()
-	ok, _, _ := user.NewProc("SetTimer").Call(ui.window, timerID, uintptr(ms), 0)
-	if ok == 0 {
+	if !startPacer(int(e.step.Milliseconds())) {
 		game.run = nil
 		status(tr("입력 타이머를 시작할 수 없습니다."))
 		return
 	}
 	if !trace {
 		game.session = session
-		game.clock.priorEvents = max(0, session.original.ticks-p.ticks)
+		// Count the finished part at the current pacing, which may differ
+		// from the settings the job started with.
+		game.clock.priorEvents = max(0, session.original.remaining(paintCursor{}).ticks-p.ticks)
 	}
 	reportProgress(r, time.Now())
 }
 func endRun(message string) string {
 	hideRunHUD()
 	if game.run != nil {
-		user.NewProc("KillTimer").Call(ui.window, timerID)
+		stopPacer()
 		if err := game.run.stop(); err != nil {
 			message = tr("버튼 해제 입력을 보내지 못했습니다. 마우스 왼쪽 버튼을 직접 눌렀다 떼세요.")
 		}

@@ -103,7 +103,13 @@ func fitImage(w, h int, area image.Rectangle) image.Rectangle {
 	return image.Rectangle{Min: start, Max: start.Add(image.Pt(fw, fh))}
 }
 
-const travelStep = 3
+// Pen pacing. travelStep is the distance covered by one drag event, and
+// jumpPress folds the move to a stroke's first point into its button press.
+// The defaults reproduce the original, most conservative input.
+var (
+	travelStep = 3
+	jumpPress  = false
+)
 
 func buildPlan(t toneMap, area image.Rectangle, spacing, threshold int, photo bool) plan {
 	return buildPlanAt(t, project(fitImage(t.w, t.h, area), orientation{}), area, spacing, threshold, photo)
@@ -212,6 +218,10 @@ func (r *penPath) next() (penEvent, bool) {
 	switch r.phase {
 	case 0:
 		r.pos = s.from
+		if jumpPress {
+			r.phase = 2
+			return penEvent{press, r.pos}, true
+		}
 		r.phase = 1
 		return penEvent{move, r.pos}, true
 	case 1:

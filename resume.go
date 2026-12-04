@@ -29,7 +29,11 @@ func (c *paintCursor) record(e penEvent) {
 }
 
 func (s stroke) ticks() int {
-	return 3 + (absInt(s.to.X-s.from.X)+travelStep-1)/travelStep
+	n := 3 + (absInt(s.to.X-s.from.X)+travelStep-1)/travelStep
+	if jumpPress {
+		n--
+	}
+	return n
 }
 
 // Keep the original job immutable across any number of pauses. The first
