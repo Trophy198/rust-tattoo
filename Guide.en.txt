@@ -1,0 +1,22 @@
+Rust Tattoo v6.2 • Windows 11
+
+Getting started
+1. Extract the ZIP and run RustTattoo.exe. Use x64 for Intel/AMD PCs or arm64 for Windows on Arm. The Language control sits above the paint settings. On first launch, a Korean Windows display language selects Korean; other display languages select English. Choose 한국어 or English to switch immediately. Your preference is saved for the next launch.
+2. Choose Open image and select a PNG or JPEG, or try one of the included designs. Choose Crop image, drag over the preview, and release to keep just that area. Full image restores the original. Transparent margins are trimmed automatically. Images can be up to 48 MB and 12 megapixels.
+3. Choose Enable hotkeys. In Rust's tattoo editor, use windowed or borderless mode. Position the model, select the normal brush and expand BRUSH. In Color mode also expand the 4×8 COLOUR palette.
+
+Place the sticker
+Press F7 to open the sticker. Drag inside it to move. Drag a blue side or top/bottom handle to stretch one axis. Drag a white corner to keep the current ratio, Shift+corner for the original ratio or Alt+corner to stretch both axes freely. Drag the yellow handle or use the right mouse button to rotate. Ctrl+Left/Right rotates by 5 degrees. Resize with the mouse wheel or Ctrl+F6 / Ctrl+F7. Ctrl+End fits the design to the visible model area at its current center.
+You can also enter width, height or rotation in the app, flip either axis, or set the first corner with F6 and the opposite corner with F7. The visible portion determines which strokes are painted. Use F10 to hide the sticker if you need to reposition the camera. Press F7 again to show it.
+
+Brush and ink
+Auto-adjust brush positions SIZE, SPACING and OPACITY for the current design before painting. The percentages shown in the app are positions along each slider. The app checks the game's number fields for changes. With this option off, Rust keeps your current brush settings.
+If the BRUSH panel is visible but the app can't find it, mark three points. Keep hotkeys enabled. In the game, hover without clicking and press F4 once at each point:
+1. Left end of the SIZE slider.
+2. Right end of the same SIZE slider, just before the number field.
+3. Center of the number on the right of OPACITY.
+Look for “Brush positions saved”. F10 cancels marking. The positions are reused for this session and game window. Mark them again after moving or resizing the window if necessary. Guide.html shows the three points on the game panel.
+Color mode chooses the closest visible palette inks and paints one ink at a time. Line art, Photo (dither) and Fine B&W use the ink you select in Rust. For fine line art, select black ink, choose Fine B&W and start with threshold 160. It shades with dots and uses 1 px row spacing. For a photo, crop unnecessary margins before placing it. Row spacing is the distance between rows in the plan. Rust's SPACING controls brush stamps within a stroke.
+
+Paint and save
+When you release a placement handle, the sticker shows the estimated time. F9 checks the outline before painting. Press F8 to paint and leave the mouse still. Remaining time updates as the job runs. Press F10 or Esc to stop. Existing strokes remain in the editor; F8 starts a new pass from the beginning. Check the result in Rust and click Save Changes yourself. The final shape and texture depend on the camera, brush and character surface.
