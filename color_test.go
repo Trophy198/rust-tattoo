@@ -140,9 +140,166 @@ func TestInkSelectionBeforeDrawing(t *testing.T) {
 					t.Fatal(clicks)
 				}
 			}
-		} else if len(clicks) != 1 || clicks[0] != middle(grid.cells[0]) {
-			t.Fatal("painted without confirmation", clicks)
+		} else {
+			// An unconfirmed swatch is clicked again, and nothing is painted.
+			if len(clicks) != swatchAttempts {
+				t.Fatal("wrong number of swatch clicks", clicks)
+			}
+			for _, c := range clicks {
+				if c != middle(grid.cells[0]) {
+					t.Fatal("painted without confirmation", clicks)
+				}
+			}
 		}
+	}
+}
+
+// A palette that confirms the ink only after a number of clicks, as when the
+// game drops a click.
+type deafPalette struct{ ignore, clicks int }
+
+func (p *deafPalette) canPick(image.Point) bool { return true }
+func (p *deafPalette) check(_ int, selection bool) (bool, error) {
+	if !selection {
+		p.clicks++
+		return true, nil
+	}
+	return p.clicks > p.ignore, nil
+}
+
+func TestSwatchClickIsHeldAndRepeated(t *testing.T) {
+	grid := inkGrid{}
+	grid.cells[0] = image.Rect(100, 110, 120, 130)
+	swatch := middle(grid.cells[0])
+	layers := []inkPass{{0, []stroke{{image.Pt(1, 1), image.Pt(2, 1)}}}}
+	for _, hold := range []int{0, 1, 2, 6} {
+		for ignore := 0; ignore <= swatchAttempts; ignore++ {
+			device := &fakeSurface{active: true, visible: true}
+			panel := &deafPalette{ignore: ignore}
+			run := drawingRun{target: device, colors: &inkSequence{grid: grid, layers: layers, live: panel, hold: hold}}
+			// The tick on which each event was sent.
+			var sent []int
+			var done bool
+			var err error
+			for n := 0; n < 400 && !done && err == nil; n++ {
+				before := len(device.events)
+				done, err = run.advance()
+				if len(device.events) != before {
+					sent = append(sent, n)
+				}
+			}
+			if ignore >= swatchAttempts {
+				if err == nil || done || device.left || panel.clicks != swatchAttempts {
+					t.Fatal("kept going without the ink", hold, ignore, done, err, panel.clicks)
+				}
+				for _, e := range device.events {
+					if e.kind == press && e.at != swatch {
+						t.Fatal("painted without confirmation", hold, ignore)
+					}
+				}
+				continue
+			}
+			if err != nil || !done || panel.clicks != ignore+1 {
+				t.Fatal("did not recover", hold, ignore, done, err, panel.clicks)
+			}
+			// Every swatch press waits out the hold before it, between press
+			// and release, and before the pointer leaves the swatch.
+			gap := max(1, hold)
+			presses := 0
+			for i, e := range device.events {
+				if e.kind != press || e.at != swatch {
+					continue
+				}
+				presses++
+				if i == 0 || i+2 >= len(device.events) {
+					t.Fatal("incomplete click", hold, ignore)
+				}
+				arrive, up, leave := device.events[i-1], device.events[i+1], device.events[i+2]
+				if arrive.kind != move || arrive.at != swatch || up.kind != release || up.at != swatch || leave.kind != move || leave.at != image.Pt(1, 1) {
+					t.Fatal("wrong click sequence", hold, ignore, device.events[i-1:i+3])
+				}
+				for j := i; j <= i+2; j++ {
+					if sent[j]-sent[j-1] != gap {
+						t.Fatal("palette step not held", hold, ignore, sent[i-1:i+3])
+					}
+				}
+			}
+			if presses != ignore+1 {
+				t.Fatal("wrong number of swatch clicks", hold, ignore, presses)
+			}
+		}
+	}
+}
+
+// The game reads the pointer once per frame, so a click only counts when one
+// frame sees the press and one sees the release while the pointer is still on
+// the swatch. Play the palette events to a game running at 30 FPS.
+func TestSwatchClickSurvivesSlowFrames(t *testing.T) {
+	const frame = 33
+	grid := inkGrid{}
+	grid.cells[0] = image.Rect(100, 110, 120, 130)
+	swatch := middle(grid.cells[0])
+	layers := []inkPass{{0, []stroke{{image.Pt(1, 1), image.Pt(2, 1)}}}}
+	registers := func(interval, hold, phase int) bool {
+		device := &fakeSurface{active: true, visible: true}
+		run := drawingRun{target: device, colors: &inkSequence{grid: grid, layers: layers, live: &testPalette{approved: true, visible: true}, hold: hold}}
+		type timed struct {
+			penEvent
+			at int
+		}
+		var events []timed
+		for n := 0; n < 200; n++ {
+			before := len(device.events)
+			done, err := run.advance()
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(device.events) != before {
+				events = append(events, timed{device.events[before], n * interval})
+			}
+			if done {
+				break
+			}
+		}
+		var pos image.Point
+		next, pressedOn := 0, false
+		for now := phase; next < len(events); now += frame {
+			down, up := false, false
+			for ; next < len(events) && events[next].at <= now; next++ {
+				switch e := events[next]; e.kind {
+				case press:
+					down = true
+				case release:
+					up = true
+				default:
+					pos = e.penEvent.at
+				}
+			}
+			if down {
+				pressedOn = pos == swatch
+			}
+			if up {
+				return pressedOn && pos == swatch
+			}
+		}
+		return false
+	}
+	for _, interval := range []int{8, 12, 16, 20, 32, 48} {
+		for phase := 0; phase < frame; phase++ {
+			if !registers(interval, eventsWithin(swatchHold, interval, 1), phase) {
+				t.Fatal("click lost", interval, phase)
+			}
+		}
+	}
+	// The same click sent at the painting interval is lost.
+	lost := 0
+	for phase := 0; phase < frame; phase++ {
+		if !registers(8, 0, phase) {
+			lost++
+		}
+	}
+	if lost == 0 {
+		t.Fatal("the model no longer shows the fault")
 	}
 }
 

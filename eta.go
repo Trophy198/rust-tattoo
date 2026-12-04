@@ -8,6 +8,10 @@ import (
 const startDelay = 2 * time.Second
 const brushSettle = 155 * time.Millisecond
 
+// How long the pointer rests on a swatch before the press, between press and
+// release, and after the release. It spans three frames at 60 FPS.
+const swatchHold = 48 * time.Millisecond
+
 // Waits that were tuned as event counts at the 32 ms default keep their
 // duration when the interval is shorter.
 func eventsWithin(d time.Duration, intervalMS, floor int) int {
