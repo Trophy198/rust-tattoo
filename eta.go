@@ -8,6 +8,13 @@ import (
 const startDelay = 2 * time.Second
 const brushSettle = 155 * time.Millisecond
 
+// Waits that were tuned as event counts at the 32 ms default keep their
+// duration when the interval is shorter.
+func eventsWithin(d time.Duration, intervalMS, floor int) int {
+	step := time.Duration(intervalMS) * time.Millisecond
+	return max(floor, int((d+step-1)/step))
+}
+
 type jobEstimate struct {
 	inkEvents, brushEvents int
 	step, prep             time.Duration

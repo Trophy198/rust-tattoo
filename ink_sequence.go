@@ -28,6 +28,9 @@ type inkSequence struct {
 	paintTicks   int
 	phase        layerPhase
 	path         penPath
+	// Event counts for the selection wait and the periodic recheck. Zero
+	// selects the values tuned for the 32 ms default.
+	patience, recheck int
 }
 type nextInput struct {
 	event                    penEvent
@@ -65,7 +68,7 @@ func (s *inkSequence) next() (nextInput, error) {
 			}
 			if !ok {
 				s.tries++
-				if s.tries >= 18 {
+				if s.tries >= max(18, s.patience) {
 					return nextInput{}, errors.New(tr("게임에서 선택한 잉크의 흰 테두리를 확인하지 못해 중단했습니다."))
 				}
 				return nextInput{waiting: true}, nil
@@ -76,7 +79,7 @@ func (s *inkSequence) next() (nextInput, error) {
 		case drawLayer:
 			// Recheck during long layers, including when the game still has focus
 			// but the player has left the tattoo editor.
-			if s.paintTicks >= 48 {
+			if s.paintTicks >= max(48, s.recheck) {
 				ok, err := s.live.check(layer.id, true)
 				if err != nil {
 					return nextInput{}, err
