@@ -28,6 +28,30 @@ func toLab(rgb uint32) lab {
 	s := math.Cbrt(.0883024619*r + .2817188376*g + .6299787005*b)
 	return lab{.2104542553*l + .793617785*m - .0040720468*s, 1.9779984951*l - 2.428592205*m + .4505937099*s, .0259040371*l + .7827717662*m - .808675766*s}
 }
+
+// Hue matters more than lightness when choosing among so few inks.
+const lightnessWeight = 0.7
+
+// The brightest ink is yellow and the brightest neutral is a light grey.
+// White and pale skin are lighter than both, so a plain distance leaves them
+// nearly tied and a slight warm tint selects yellow. Compare such colours at
+// the lightness of the brightest ink, which is the most any ink can offer.
+func nearestInk(sample lab, palette *[32]lab) byte {
+	ceiling := 0.0
+	for _, p := range palette {
+		ceiling = max(ceiling, p.l)
+	}
+	sample.l = min(sample.l, ceiling)
+	best := math.Inf(1)
+	var id byte
+	for i, p := range palette {
+		l, a, b := (p.l-sample.l)*lightnessWeight, p.a-sample.a, p.b-sample.b
+		if dist := l*l + a*a + b*b; dist < best {
+			best, id = dist, byte(i+1)
+		}
+	}
+	return id
+}
 func colorPlan(src image.Image, crop, area image.Rectangle, spacing int, inks [32]uint32) plan {
 	return colorPlanAt(src, crop, project(fitImage(crop.Dx(), crop.Dy(), area), orientation{}), area, spacing, inks)
 }
@@ -58,17 +82,7 @@ func colorPlanAt(src image.Image, crop image.Rectangle, full projection, clip im
 		if id := cache[c]; id != 0 {
 			return id
 		}
-		sample := toLab(c)
-		best := math.Inf(1)
-		var id byte
-		for i, p := range palette {
-			l, a, b := p.l-sample.l, p.a-sample.a, p.b-sample.b
-			dist := l*l + a*a + b*b
-			if dist < best {
-				best = dist
-				id = byte(i + 1)
-			}
-		}
+		id := nearestInk(toLab(c), &palette)
 		if len(cache) < 65536 {
 			cache[c] = id
 		}
