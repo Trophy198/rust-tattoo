@@ -42,6 +42,7 @@ func applySourceRegion() {
 func setSource(src image.Image) {
 	stopCrop()
 	ui.source = src
+	game.session = nil
 	crop.region = src.Bounds()
 	crop.thumb = nil
 	applySourceRegion()

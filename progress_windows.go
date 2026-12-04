@@ -99,7 +99,7 @@ func reportProgress(r *drawingRun, now time.Time) {
 		return
 	}
 	c.nextReport = now.Add(350 * time.Millisecond)
-	pct := min(99, 100*r.completed/max(1, c.inkEvents+c.brushEvents))
+	pct := min(99, 100*(c.priorEvents+r.completed)/max(1, c.priorEvents+c.inkEvents+c.brushEvents))
 	label := tr("그리는 중")
 	switch {
 	case now.Before(c.start):

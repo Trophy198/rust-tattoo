@@ -44,6 +44,7 @@ func durationText(d time.Duration) string {
 }
 
 type jobClock struct {
+	priorEvents int
 	jobEstimate
 	start, paintStart, nextReport time.Time
 }

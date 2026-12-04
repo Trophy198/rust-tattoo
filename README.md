@@ -26,9 +26,15 @@ ZIP을 풀고 **RustTattoo.exe**를 실행하세요. 샘플 도안 세 장과 �
 | 3 | Press **F7** and drag the sticker onto the character. Edge handles stretch, corners keep the ratio, and the yellow handle rotates. | **F7**로 도안을 열고 모델 위에 놓습니다. 변 손잡이로 가로·세로를 늘리고 모서리로 비율을 유지하며 노란 손잡이로 회전합니다. |
 | 4 | Use **F9** to check the outline, **F8** to paint, and **F10 / Esc** to stop. Review the result in Rust and choose **Save Changes**. | **F9**로 테두리를 확인하고 **F8**로 그립니다. **F10 / Esc**는 중단입니다. 결과를 확인하고 게임에서 직접 저장합니다. |
 
-If BRUSH is visible but detection fails, hover over the left end of SIZE, then its right end, then the OPACITY number. Press **F4** at each point without clicking. The app adjusts the three sliders automatically.
+**F5 · Resume / 이어 그리기**
 
-BRUSH가 보이는데 인식에 실패하면 SIZE 막대의 왼쪽 끝, 오른쪽 끝, OPACITY 오른쪽 숫자 가운데에 차례로 마우스를 올리고 **F4**를 한 번씩 누르세요. 세 슬라이더는 프로그램이 조절합니다.
+If the mouse moves, or you pause with F10 / Esc, release the mouse buttons and press F5 in the same Rust tattoo editor. Completed strokes are skipped. An interrupted stroke resumes at the last point sent to the game. Keep the camera, model pose and sticker placement unchanged. Keep the same ink in single-ink modes; color mode reselects the required ink. F8 starts over. Closing the app or disabling hotkeys clears the checkpoint.
+
+마우스를 움직여 멈췄거나 F10 / Esc로 일시정지했다면, 마우스 버튼을 놓고 같은 Rust 문신 편집기에서 F5를 누르세요. 완료한 획은 건너뛰고 끊긴 획은 마지막으로 입력한 지점에서 잇습니다. 카메라와 모델 자세, 도안 배치를 유지하세요. 단색은 같은 잉크를 유지하고 컬러는 필요한 잉크를 다시 선택합니다. F8은 처음부터 그립니다. 이어 그리기 기록은 앱을 닫거나 단축키를 끄면 해제됩니다.
+
+The app detects partially filled BRUSH sliders automatically. **F4** is available for optional calibration.
+
+BRUSH 막대가 일부만 채워진 경우에도 자동으로 인식합니다. 위치를 직접 보정하고 싶을 때는 **F4**를 사용할 수 있습니다.
 
 [English guide](Guide.en.txt) · [한국어 사용법](사용법.txt)
 

@@ -25,6 +25,7 @@ type drawingRun struct {
 	held, positioned bool
 	last             image.Point
 	completed        int
+	cursor           paintCursor
 }
 
 func (r *drawingRun) stop() error {
@@ -111,6 +112,9 @@ func (r *drawingRun) step() (bool, error) {
 	}
 	if err := r.target.send(e); err != nil {
 		return false, err
+	}
+	if !onBrush && !onPalette && r.tour == nil && (r.colors == nil || r.colors.phase == drawLayer) {
+		r.cursor.record(e)
 	}
 	r.last = e.at
 	r.positioned = true

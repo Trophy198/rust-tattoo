@@ -1,4 +1,4 @@
-Rust Tattoo v6.2 • Windows 11
+Rust Tattoo v6.3 • Windows 11
 
 Getting started
 1. Extract the ZIP and run RustTattoo.exe. Use x64 for Intel/AMD PCs or arm64 for Windows on Arm. The Language control sits above the paint settings. On first launch, a Korean Windows display language selects Korean; other display languages select English. Choose 한국어 or English to switch immediately. Your preference is saved for the next launch.
@@ -11,7 +11,7 @@ You can also enter width, height or rotation in the app, flip either axis, or se
 
 Brush and ink
 Auto-adjust brush positions SIZE, SPACING and OPACITY for the current design before painting. The percentages shown in the app are positions along each slider. The app checks the game's number fields for changes. With this option off, Rust keeps your current brush settings.
-If the BRUSH panel is visible but the app can't find it, mark three points. Keep hotkeys enabled. In the game, hover without clicking and press F4 once at each point:
+All three slider tracks are detected even when partly filled. Optional F4 calibration is available for a different layout. Keep hotkeys enabled. In the game, hover without clicking and press F4 once at each point:
 1. Left end of the SIZE slider.
 2. Right end of the same SIZE slider, just before the number field.
 3. Center of the number on the right of OPACITY.
@@ -19,4 +19,4 @@ Look for “Brush positions saved”. F10 cancels marking. The positions are reu
 Color mode chooses the closest visible palette inks and paints one ink at a time. Line art, Photo (dither) and Fine B&W use the ink you select in Rust. For fine line art, select black ink, choose Fine B&W and start with threshold 160. It shades with dots and uses 1 px row spacing. For a photo, crop unnecessary margins before placing it. Row spacing is the distance between rows in the plan. Rust's SPACING controls brush stamps within a stroke.
 
 Paint and save
-When you release a placement handle, the sticker shows the estimated time. F9 checks the outline before painting. Press F8 to paint and leave the mouse still. Remaining time updates as the job runs. Press F10 or Esc to stop. Existing strokes remain in the editor; F8 starts a new pass from the beginning. Check the result in Rust and click Save Changes yourself. The final shape and texture depend on the camera, brush and character surface.
+When you release a placement handle, the sticker shows the estimated time. F9 checks the outline before painting. Press F8 to paint and leave the mouse still. Remaining time updates as the job runs. If the mouse moves, or you pause with F10 / Esc, release the mouse buttons and press F5 in the same Rust tattoo editor. Completed strokes are skipped. An interrupted stroke resumes at the last point sent to the game. Keep the camera, model pose and sticker placement unchanged. Keep the same ink in single-ink modes; color mode reselects the required ink. F8 starts over. Closing the app or disabling hotkeys clears the checkpoint. Check the result in Rust and click Save Changes yourself. The final shape and texture depend on the camera, brush and character surface.

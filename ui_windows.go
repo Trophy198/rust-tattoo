@@ -156,7 +156,7 @@ func buildUI() {
 	ui.mode = choice(109, 445, 227, 214, []string{"선화 · 단색", "사진 · 점묘", "컬러 · 잉크 자동 선택", "흑백 정밀 · 한 색 (1 px)"}, 2)
 	ui.brush = add("BUTTON", "게임 브러시 자동 설정", wsTabStop|3, 114, 350, 261, 178, 24, false)
 	sendMsg.Call(ui.brush, 0xf1, 1, 0)
-	label("위치 지정  F4", 535, 263, 124, 22)
+	label("선택 보정  F4", 535, 263, 124, 22)
 	ui.brushStats = label("", 22, 288, 637, 23)
 	label("가로 px", 22, 325, 58, 24)
 	ui.widthEdit = add("EDIT", "", wsTabStop|0x800000|0x2080, 110, 82, 320, 100, 27, false)
@@ -174,7 +174,7 @@ func buildUI() {
 	add("BUTTON", "+90°", wsTabStop, 120, 577, 359, 82, 27, false)
 	ui.stats = label("", 22, 397, 637, 23)
 	label("F7 스티커   ·   하늘색 가로/세로   ·   흰 모서리 비율 유지   ·   노란색 회전", 22, 426, 638, 24)
-	label("F8  그리기     F9  테두리 확인     F10 / Esc  중단", 22, 451, 638, 24)
+	label("F5 이어 그리기    F8 처음부터    F9 테두리 확인    F10 / Esc 일시정지", 22, 451, 638, 24)
 	ui.arm = add("BUTTON", "게임 단축키 켜기", wsTabStop, 106, 22, 489, 158, 36, false)
 	ui.state = label("단축키를 켜고 Rust 문신 편집기로 이동하세요.", 197, 484, 462, 59)
 	setSource(exampleDesign())
@@ -482,7 +482,7 @@ func main() {
 	}
 	r := rect32{Right: int32(scale(baseWidth)), Bottom: int32(scale(baseHeight))}
 	user.NewProc("AdjustWindowRectExForDpi").Call(uintptr(unsafe.Pointer(&r)), windowStyle, 0, 0, dpi)
-	ui.window, _, _ = createWindow.Call(0, uintptr(unsafe.Pointer(name)), uintptr(unsafe.Pointer(wide("Rust Tattoo v6.2"))), windowStyle,
+	ui.window, _, _ = createWindow.Call(0, uintptr(unsafe.Pointer(name)), uintptr(unsafe.Pointer(wide("Rust Tattoo v6.3"))), windowStyle,
 		0x80000000, 0x80000000, uintptr(r.Right-r.Left), uintptr(r.Bottom-r.Top), 0, 0, ui.instance, 0)
 	if ui.window == 0 {
 		fatal(tr("앱 창을 열 수 없습니다."))

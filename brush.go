@@ -61,7 +61,7 @@ func paintedAlpha(src image.Image, b image.Rectangle) int {
 type brushRow struct{ track, value image.Rectangle }
 type brushPanel [3]brushRow
 
-var errBrush = messageError("BRUSH 세 줄의 위치를 자동으로 찾지 못했습니다. SIZE 막대의 왼쪽 끝에 커서를 두고 F4로 위치를 지정하세요.")
+var errBrush = messageError("BRUSH 세 줄의 위치를 찾지 못했습니다. 오른쪽의 막대와 숫자가 모두 보일 때 다시 시도하세요.")
 
 func fieldBackground(c uint32) bool {
 	r, g, b := channels(c)
@@ -71,8 +71,14 @@ func fieldBackground(c uint32) bool {
 // Locate the numeric readouts directly. Their aligned olive fields and
 // adjoining tracks are visible even when the entire COLOUR section is closed.
 func identifyBrush(f screenFrame) (brushPanel, error) {
+	if panel, ok := brushFromTracks(f, false); ok {
+		return panel, nil
+	}
 	panel, e := findBrushRows(f, false)
 	if e == nil {
+		return panel, nil
+	}
+	if panel, ok := brushFromTracks(f, true); ok {
 		return panel, nil
 	}
 	return findBrushRows(f, true)
@@ -168,6 +174,9 @@ func findBrushRows(f screenFrame, neutral bool) (brushPanel, error) {
 			}
 		}
 	}
+	return groupBrushRows(rows)
+}
+func groupBrushRows(rows []brushRow) (brushPanel, error) {
 	var found brushPanel
 	for _, a := range rows {
 		for _, b := range rows {

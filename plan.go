@@ -163,8 +163,9 @@ func rasterPlan(sw, sh int, full projection, clip image.Rectangle, spacing int, 
 			if id != active {
 				if active != 0 {
 					a, b := image.Pt(center(first), cy), image.Pt(center(last), cy)
-					layers[active-1] = append(layers[active-1], stroke{a, b})
-					p.ticks += 3 + (absInt(b.X-a.X)+travelStep-1)/travelStep
+					line := stroke{a, b}
+					layers[active-1] = append(layers[active-1], line)
+					p.ticks += line.ticks()
 				}
 				active, first = id, x
 			}

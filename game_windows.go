@@ -35,6 +35,7 @@ var game struct {
 	base                image.Rectangle
 	area                image.Rectangle
 	run                 *drawingRun
+	session             *paintSession
 	clock               jobClock
 	editorLayout
 }
@@ -54,7 +55,7 @@ func unregisterKeys() {
 	for i := range keyCodes {
 		user.NewProc("UnregisterHotKey").Call(ui.window, uintptr(i+1))
 	}
-	for _, id := range []uintptr{shrinkKey, growKey, fitKey, ccwKey, cwKey, brushMarkKey} {
+	for _, id := range []uintptr{shrinkKey, growKey, fitKey, ccwKey, cwKey, brushMarkKey, resumeKey} {
 		user.NewProc("UnregisterHotKey").Call(ui.window, id)
 	}
 	game.armed = false
@@ -64,6 +65,7 @@ func arm() {
 		endRun("")
 		unregisterKeys()
 		game.first, game.ready = false, false
+		game.session = nil
 		rebuild()
 		putText(ui.arm, tr("게임 단축키 켜기"))
 		status(tr("단축키를 껐습니다."))
@@ -90,7 +92,10 @@ func arm() {
 	if ok == 0 {
 		status(tr("F4 위치 지정 단축키가 사용 중입니다. 다른 프로그램의 F4 단축키를 해제하고 단축키를 다시 켜세요."))
 	}
-
+	ok, _, _ = user.NewProc("RegisterHotKey").Call(ui.window, resumeKey, 0x4000, 0x74)
+	if ok == 0 {
+		status(tr("F5 이어 그리기 단축키가 사용 중입니다. 다른 앱의 F5를 해제한 뒤 단축키를 다시 켜세요."))
+	}
 }
 func permittedArea() image.Rectangle {
 	return game.modelArea(game.window.bounds, virtualScreen())
@@ -182,7 +187,7 @@ func capture(first bool) {
 }
 func editorIssue(err error) {
 	if errors.Is(err, errBrush) {
-		markMessage(game.window, tr("BRUSH 위치 미인식 · SIZE 막대 왼쪽 끝에서 F4"), false)
+		markMessage(game.window, tr("BRUSH 미인식 · 세 줄이 보이면 다시 시도하세요."), false)
 		return
 	}
 	status(err.Error())
@@ -192,7 +197,28 @@ func syncEditor() error {
 	game.editorLayout = layout
 	return e
 }
-func startRun(trace bool) {
+
+type runAction int
+
+const (
+	freshPaint runAction = iota
+	resumePaint
+	traceOutline
+)
+
+func startRun(action runAction) {
+	trace := action == traceOutline
+	session := game.session
+	if action == resumePaint {
+		if session == nil {
+			status(tr("이어 그릴 작업이 없습니다. F8로 시작하세요."))
+			return
+		}
+		if session.setup != currentPaintSetup() {
+			status(tr("도안이나 배치가 바뀌었습니다. 원래 설정으로 되돌려 F5를 누르거나, F8로 새로 시작하세요."))
+			return
+		}
+	}
 	if !game.ready {
 		status(tr("게임에서 F7로 스티커를 먼저 띄우세요."))
 		return
@@ -211,34 +237,55 @@ func startRun(trace bool) {
 			editorIssue(err)
 			return
 		}
-		rebuild()
+		if action == freshPaint {
+			rebuild()
+			session = newPaintSession(ui.plan)
+		}
 	}
-	if ui.plan.strokeCount() == 0 {
+	p := ui.plan
+	if action == resumePaint {
+		p = session.original.remaining(session.cursor)
+		if p.ticks == 0 {
+			game.session = nil
+			status(tr("모든 획을 마쳤습니다. 게임에서 결과를 확인하세요."))
+			return
+		}
+		if !session.canContinue(p) {
+			status(tr("게임 편집기 배치 또는 팔레트가 달라졌습니다. 원래 화면으로 되돌려 F5를 누르세요."))
+			return
+		}
+	}
+	if p.strokeCount() == 0 {
 		status(tr("칠할 부분이 없습니다. 밝기 기준이나 반전 설정을 바꾸세요."))
 		return
 	}
 	screen := virtualScreen()
-	if ui.plan.fit.Empty() || !ui.plan.fit.In(permittedArea()) {
+	if p.fit.Empty() || !p.fit.In(permittedArea()) {
 		status(tr("선택 영역이 화면을 벗어났습니다. 다시 지정하세요."))
 		return
 	}
-	r := &drawingRun{target: gameSurface{game.window, screen, ui.plan.fit}}
+	r := &drawingRun{target: gameSurface{game.window, screen, p.fit}}
 	hideOverlay()
 	if trace {
-		r.tour = outline(ui.plan.fit)
+		r.tour = outline(p.fit)
 	} else if autoColor() {
-		r.colors = &inkSequence{grid: game.grid, layers: ui.plan.passes, live: gamePalette{game.window, game.grid}}
+		r.colors = &inkSequence{grid: game.grid, layers: p.passes, live: gamePalette{game.window, game.grid}}
 	} else {
-		r.path = penPath{strokes: ui.plan.strokes}
+		r.path = penPath{strokes: p.strokes}
 	}
 	if !trace && checked(ui.brush) {
 		panel := game.panel
-		r.brush = &brushSequence{panel: panel, profile: ui.brushChoice, live: gameBrush{game.window, panel}}
+		r.brush = &brushSequence{panel: panel, profile: session.brush, live: gameBrush{game.window, panel}}
+	}
+	if !trace {
+		r.cursor = session.cursor
 	}
 	game.run = r
-	e := plannedDuration()
+	var e jobEstimate
 	if trace {
 		e = estimateJob(len(r.tour), 25, false, 100)
+	} else {
+		e = estimateJob(p.ticks, interval(), checked(ui.brush), session.brush.opacity)
 	}
 	game.clock = newJobClock(e, time.Now())
 	ms := e.step.Milliseconds()
@@ -248,6 +295,10 @@ func startRun(trace bool) {
 		status(tr("입력 타이머를 시작할 수 없습니다."))
 		return
 	}
+	if !trace {
+		game.session = session
+		game.clock.priorEvents = max(0, session.original.ticks-p.ticks)
+	}
 	reportProgress(r, time.Now())
 }
 func endRun(message string) string {
@@ -256,6 +307,12 @@ func endRun(message string) string {
 		user.NewProc("KillTimer").Call(ui.window, timerID)
 		if err := game.run.stop(); err != nil {
 			message = tr("버튼 해제 입력을 보내지 못했습니다. 마우스 왼쪽 버튼을 직접 눌렀다 떼세요.")
+		}
+		if game.session != nil && game.run.tour == nil {
+			game.session.cursor = game.run.cursor
+			if message != "" {
+				message += tr("  ·  F5 이어 그리기")
+			}
 		}
 		game.run = nil
 	}
@@ -290,14 +347,20 @@ func tick() {
 	switch {
 	case err != nil:
 		message := endRun(err.Error())
-		if wasBrushing && game.window.valid() {
-			markMessage(game.window, message, false)
+		if game.window.valid() && r.tour == nil {
+			if wasBrushing {
+				markMessage(game.window, message, false)
+			} else {
+				markMessage(game.window, tr("일시정지 · 같은 화면에서 F5로 이어 그리기"), false)
+				status(message)
+			}
 		}
 	case done:
 		if r.tour != nil {
 			endRun(tr("위치 확인을 마쳤습니다. 도안과 브러시를 확인한 뒤 F8로 그리세요."))
 			showOverlay()
 		} else {
+			game.session = nil
 			endRun(tr("그리기를 마쳤습니다. 게임에서 결과를 확인한 뒤 직접 저장하세요."))
 		}
 	default:
@@ -340,9 +403,11 @@ func hotkey(id uintptr) {
 	case 2:
 		capture(false)
 	case 3:
-		startRun(false)
+		startRun(freshPaint)
 	case 4:
-		startRun(true)
+		startRun(traceOutline)
+	case resumeKey:
+		startRun(resumePaint)
 	case shrinkKey:
 		zoomDesign(false)
 	case growKey:
