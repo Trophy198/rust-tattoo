@@ -1,8 +1,8 @@
-# Rust Tattoo
+# Rust Tattoo Painter for Windows 11
 
-A Windows 11 tattoo painter for Facepunch’s survival game Rust. Open a PNG or JPG, position it on your character, and let the app draw it with the in-game brush and ink palette.
+Turn a PNG or JPG into a custom tattoo in Facepunch’s survival game Rust. Rust Tattoo lets you resize and rotate the image on your character before it paints the design with the in-game brush and ink palette.
 
-**[Download for Windows 11](https://github.com/Trophy198/rust-tattoo/releases/latest)** · [한국어 사용법](README.ko.md)
+**[Download for Windows 11](https://github.com/Trophy198/rust-tattoo/releases/latest)** · [러스트 문신 자동 그리기 한국어 가이드](README.ko.md)
 
 | Original PNG | In-game result |
 | :---: | :---: |
@@ -19,7 +19,7 @@ The snake and dagger down the center of the chest were painted from the PNG on t
 
 Extract the ZIP and run **RustTattoo.exe**. Both packages include a shoulder dragon, a dokkaebi mask, an underbrush design and an illustrated guide. The **Language** selector switches between English and Korean and remembers your choice.
 
-## Paint your first tattoo
+## How to turn an image into a Rust tattoo
 
 1. Choose **Open image**. Use **Crop image** if you only want part of the picture. For black linework, try **Fine B&W** and select black ink in Rust. For a multicolor design, choose **Color · Auto ink**.
 2. Choose **Enable hotkeys**. Return to Rust’s tattoo editor in windowed or borderless mode. Position the character, select the normal brush and expand **BRUSH**. In color mode, also expand **COLOUR** so the app can select inks.
