@@ -12,6 +12,7 @@ type paintSetup struct {
 	placement                sticker
 	crop                     image.Rectangle
 	mode, level, invert, gap int
+	blend                    int
 	autoBrush                bool
 }
 
@@ -20,6 +21,7 @@ func currentPaintSetup() paintSetup {
 		target: game.window, placement: currentSticker(), crop: crop.ink,
 		mode: comboIndex(ui.mode), level: comboIndex(ui.level), invert: comboIndex(ui.invert),
 		gap: comboIndex(ui.gap), autoBrush: checked(ui.brush),
+		blend: comboIndex(ui.blend),
 	}
 }
 

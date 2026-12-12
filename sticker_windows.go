@@ -17,6 +17,7 @@ var editor struct {
 	proxySize             image.Point
 	redraw                bool
 	proxyMode, proxyLevel int
+	proxyBlend            int
 	proxyInks             [32]uint32
 }
 
@@ -38,10 +39,10 @@ func prepareProxy() {
 	if !game.grid.bounds.Empty() {
 		inks = game.grid.colors
 	}
-	if editor.proxy != nil && editor.proxyMode == mode && editor.proxyLevel == level && editor.proxyInks == inks {
+	if editor.proxy != nil && editor.proxyMode == mode && editor.proxyLevel == level && editor.proxyInks == inks && editor.proxyBlend == colorBlend {
 		return
 	}
-	editor.proxyMode, editor.proxyLevel, editor.proxyInks = mode, level, inks
+	editor.proxyMode, editor.proxyLevel, editor.proxyInks, editor.proxyBlend = mode, level, inks, colorBlend
 	var p plan
 	if autoColor() {
 		p = colorPlan(ui.source, crop.ink, area, 1, inks)
