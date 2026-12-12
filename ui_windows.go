@@ -67,7 +67,7 @@ var ui struct {
 	controls                                                            []control
 	fileName, invert, level, gap, speed, arm, stats, state              uintptr
 	widthEdit, heightEdit, lock, angle, flipX, flipY, brush, brushStats uintptr
-	cropButton, mode, languageBox, step, jump                           uintptr
+	cropButton, mode, languageBox, step, jump, blend                    uintptr
 	customFile                                                          bool
 	source                                                              image.Image
 	tone                                                                toneMap
@@ -112,6 +112,7 @@ func interval() int { return timingValues[comboIndex(ui.speed)] }
 func applyPacing() {
 	travelStep = stepValues[comboIndex(ui.step)]
 	jumpPress = checked(ui.jump)
+	colorBlend = blendValues[comboIndex(ui.blend)]
 }
 func autoColor() bool { return comboIndex(ui.mode) == 2 }
 func status(s string) {
@@ -156,7 +157,8 @@ func buildUI() {
 	label("밝기 기준", 350, 127, 94, 24)
 	ui.level = choice(103, 445, 122, 214, []string{"80", "120", "160", "200", "230"}, 2)
 	label("행 간격", 350, 162, 94, 24)
-	ui.gap = choice(104, 445, 157, 214, []string{"1 px", "2 px", "3 px", "4 px", "6 px"}, 1)
+	ui.gap = choice(104, 445, 157, 104, []string{"1 px", "2 px", "3 px", "4 px", "6 px"}, 1)
+	ui.blend = choice(124, 555, 157, 104, []string{"색 혼합 끔", "색 혼합 약", "색 혼합 강"}, 0)
 	label("입력 속도", 350, 197, 94, 24)
 	ui.speed = choice(105, 445, 192, 104, []string{"8 ms", "12 ms", "16 ms", "20 ms", "32 ms", "48 ms"}, 4)
 	ui.step = choice(122, 555, 192, 104, []string{"끌기 3 px", "끌기 6 px", "끌기 12 px"}, 0)
@@ -263,6 +265,7 @@ func rebuild() {
 	for _, control := range []uintptr{ui.level, ui.invert} {
 		user.NewProc("EnableWindow").Call(control, enabled)
 	}
+	user.NewProc("EnableWindow").Call(ui.blend, 1-enabled)
 	p := &ui.plan
 	ui.pixels = make([]uint32, len(p.mask))
 	for i, ink := range p.mask {
@@ -358,7 +361,7 @@ func command(id, notification int) {
 		putText(ui.fileName, filepath.Base(path))
 		rebuild()
 		status(tr("도안을 불러왔습니다."))
-	case (id >= 102 && id <= 105 || id == 109 || id == 122) && notification == 1:
+	case (id >= 102 && id <= 105 || id == 109 || id == 122 || id == 124) && notification == 1:
 		if id == 102 {
 			rebuildTone()
 		}
@@ -369,6 +372,9 @@ func command(id, notification int) {
 		if id == 105 {
 			// Each input has to land in a game frame of its own.
 			status(fmt.Sprintf(tr("%d ms 입력은 게임이 약 %d FPS 이상을 유지할 때 사용하세요. 획이 빠지거나 서로 이어지면 간격을 늘리세요."), interval(), 1150/interval()))
+		}
+		if id == 124 && colorBlend > 0 {
+			status(tr("가까운 두세 잉크를 번갈아 찍어 중간 톤을 만듭니다. 획이 잘게 나뉘어 시간이 더 걸립니다."))
 		}
 		if id == 122 && travelStep > 3 {
 			status(tr("끌기 폭을 넓히면 긴 획이 빨라집니다. 굴곡진 부위에서 선이 끊기면 3 px로 되돌리세요."))
