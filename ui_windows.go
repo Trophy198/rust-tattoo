@@ -510,7 +510,7 @@ func main() {
 	}
 	r := rect32{Right: int32(scale(baseWidth)), Bottom: int32(scale(baseHeight))}
 	user.NewProc("AdjustWindowRectExForDpi").Call(uintptr(unsafe.Pointer(&r)), windowStyle, 0, 0, dpi)
-	ui.window, _, _ = createWindow.Call(0, uintptr(unsafe.Pointer(name)), uintptr(unsafe.Pointer(wide("Rust Tattoo v6.5"))), windowStyle,
+	ui.window, _, _ = createWindow.Call(0, uintptr(unsafe.Pointer(name)), uintptr(unsafe.Pointer(wide("Rust Tattoo v6.6"))), windowStyle,
 		0x80000000, 0x80000000, uintptr(r.Right-r.Left), uintptr(r.Bottom-r.Top), 0, 0, ui.instance, 0)
 	if ui.window == 0 {
 		fatal(tr("앱 창을 열 수 없습니다."))
