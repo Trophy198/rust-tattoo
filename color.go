@@ -32,24 +32,50 @@ func toLab(rgb uint32) lab {
 // Hue matters more than lightness when choosing among so few inks.
 const lightnessWeight = 0.7
 
-// The brightest ink is yellow and the brightest neutral is a light grey.
-// White and pale skin are lighter than both, so a plain distance leaves them
-// nearly tied and a slight warm tint selects yellow. Compare such colours at
-// the lightness of the brightest ink, which is the most any ink can offer.
-func nearestInk(sample lab, palette *[32]lab) byte {
-	ceiling := 0.0
+// How light a colour can be painted. An ink can stand in for a colour of a
+// slightly different hue or chroma, but the further apart they are, the
+// darker the stand-in has to be before the two look related: light grey can
+// pass for white, yet for bright skin the nearest relative is the darker tan.
+// Each ink therefore reaches its own lightness for its own colour and
+// reachSlope less for every unit of distance in hue and chroma, beyond a
+// difference too small to see.
+const (
+	reachSlope = 1.25
+	reachSlack = 0.01
+)
+
+func lightest(sample lab, palette *[32]lab) float64 {
+	top := 0.0
 	for _, p := range palette {
-		ceiling = max(ceiling, p.l)
+		top = max(top, p.l-reachSlope*max(0, math.Hypot(p.a-sample.a, p.b-sample.b)-reachSlack))
 	}
-	sample.l = min(sample.l, ceiling)
+	return top
+}
+
+// An ink far more saturated than the colour it stands in for reads as too
+// vivid: bright skin turns golden yellow, and a mixture gets specks. Count
+// that excess against it so that the calmer of two similar inks is chosen.
+const vividPenalty = 2.0
+
+// White, pale skin and other colours lighter than any related ink are
+// compared at the lightest such an ink can offer. A plain distance leaves
+// them nearly tied between the light grey and the yellows, and a slight warm
+// tint then selects yellow.
+func nearestInk(sample lab, palette *[32]lab) byte {
+	sample.l = min(sample.l, lightest(sample, palette))
 	return closestInk(sample, palette)
 }
 func closestInk(sample lab, palette *[32]lab) byte {
 	best := math.Inf(1)
 	var id byte
+	chroma := math.Hypot(sample.a, sample.b)
 	for i, p := range palette {
 		l, a, b := (p.l-sample.l)*lightnessWeight, p.a-sample.a, p.b-sample.b
-		if dist := l*l + a*a + b*b; dist < best {
+		dist := l*l + a*a + b*b
+		if extra := math.Hypot(p.a, p.b) - chroma; extra > 0 {
+			dist += vividPenalty * extra * extra
+		}
+		if dist < best {
 			best, id = dist, byte(i+1)
 		}
 	}
@@ -70,38 +96,6 @@ var blendValues = []int{0, 50, 75}
 // The largest error one cell passes on, which keeps a colour no mixture can
 // reach from flooding its neighbours.
 const blendLimit = 0.12
-
-// Lightness the inks can reproduce for a sample. No mixture is lighter than
-// the lightest ink or darker than the darkest. The lightest inks are yellow,
-// so a colour with less chroma is held nearer the lightest neutral ink, or
-// yellow specks would be used to lift white and pale areas.
-type inkRange struct{ floor, neutral, ceiling, chroma float64 }
-
-func rangeOf(palette *[32]lab) inkRange {
-	r := inkRange{floor: math.Inf(1)}
-	for _, p := range palette {
-		c := math.Hypot(p.a, p.b)
-		r.floor = min(r.floor, p.l)
-		if c < 0.03 {
-			r.neutral = max(r.neutral, p.l)
-		}
-		if p.l > r.ceiling {
-			r.ceiling, r.chroma = p.l, c
-		}
-	}
-	if r.neutral == 0 || r.chroma < 0.03 {
-		r.neutral = r.ceiling
-	}
-	return r
-}
-func (r inkRange) fit(s lab) lab {
-	top := r.ceiling
-	if r.neutral < r.ceiling {
-		top = r.neutral + (r.ceiling-r.neutral)*min(1, math.Hypot(s.a, s.b)/r.chroma)
-	}
-	s.l = max(r.floor, min(s.l, top))
-	return s
-}
 
 // Error diffusion over cells that arrive a row at a time, in either
 // direction along the row. The weights below are symmetric so that the
@@ -151,28 +145,6 @@ func (d *blender) leave(x int, e lab) {
 	}
 }
 
-// In a mixture, an ink far more saturated than the colour it stands in for
-// reads as a speck, such as a yellow dot on pale skin. Count that excess
-// against it so that mixtures prefer the calmer of two similar candidates.
-const vividPenalty = 2.0
-
-func calmInk(sample lab, palette *[32]lab) byte {
-	best := math.Inf(1)
-	var id byte
-	chroma := math.Hypot(sample.a, sample.b)
-	for i, p := range palette {
-		l, a, b := (p.l-sample.l)*lightnessWeight, p.a-sample.a, p.b-sample.b
-		dist := l*l + a*a + b*b
-		if extra := math.Hypot(p.a, p.b) - chroma; extra > 0 {
-			dist += vividPenalty * extra * extra
-		}
-		if dist < best {
-			best, id = dist, byte(i+1)
-		}
-	}
-	return id
-}
-
 func colorPlan(src image.Image, crop, area image.Rectangle, spacing int, inks [32]uint32) plan {
 	return colorPlanAt(src, crop, project(fitImage(crop.Dx(), crop.Dy(), area), orientation{}), area, spacing, inks)
 }
@@ -184,7 +156,10 @@ func colorPlanAt(src image.Image, crop image.Rectangle, full projection, clip im
 		cache[c] = byte(i + 1)
 	}
 	mix := blender{share: float64(colorBlend) / 100}
-	reach := rangeOf(&palette)
+	darkest := math.Inf(1)
+	for _, p := range palette {
+		darkest = min(darkest, p.l)
+	}
 	// Cells are numbered across the whole design, which can be far larger
 	// than the part on screen. The blender counts from the visible corner.
 	first := full.outer.Intersect(clip).Min.Sub(full.outer.Min).Div(spacing)
@@ -206,11 +181,14 @@ func colorPlanAt(src image.Image, crop image.Rectangle, full projection, clip im
 		channel := func(v uint64) uint32 { return uint32((v*255 + alpha/2) / alpha) }
 		c := channel(red)<<16 | channel(green)<<8 | channel(blue)
 		if mix.share > 0 {
-			want := reach.fit(toLab(c))
+			// No mixture is lighter or darker than the inks allow, so such
+			// tones stay one flat ink instead of collecting stray dots.
+			want := toLab(c)
+			want.l = max(darkest, min(want.l, lightest(want, &palette)))
 			x, y = x-first.X, y-first.Y
 			carried := mix.enter(x, y)
 			want.l, want.a, want.b = want.l+carried.l, want.a+carried.a, want.b+carried.b
-			id := calmInk(want, &palette)
+			id := closestInk(want, &palette)
 			ink := palette[id-1]
 			mix.leave(x, lab{want.l - ink.l, want.a - ink.a, want.b - ink.b})
 			return id

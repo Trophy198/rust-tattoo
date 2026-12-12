@@ -303,17 +303,24 @@ func TestSwatchClickSurvivesSlowFrames(t *testing.T) {
 	}
 }
 
-// No ink is as light as white or pale skin. They belong with the light grey
-// rather than with yellow, which is merely the brightest ink.
+// No ink is as light as white or pale skin. White and near-white belong with
+// the light grey rather than with yellow, which is merely the brightest ink.
 func TestPaleColoursAvoidYellow(t *testing.T) {
 	var palette [32]lab
 	for i, c := range referenceInks {
 		palette[i] = toLab(c)
 	}
 	pick := func(rgb uint32) int { return int(nearestInk(toLab(rgb), &palette)) - 1 }
-	for _, pale := range []uint32{0xffffff, 0xf8f8f8, 0xf8e8d8, 0xf8e8d0, 0xf8e0d0, 0xf8f0e0, 0xffd5b5} {
+	for _, pale := range []uint32{0xffffff, 0xf8f8f8, 0xf8e8d8, 0xf8e8d0, 0xf8e0d0, 0xf8f0e0} {
 		if got := pick(pale); got != 2 {
 			t.Errorf("#%06x matched ink %d, want light grey", pale, got)
+		}
+	}
+	// Bright skin with a clear hue belongs with the tan, which is darker
+	// but related, rather than with grey or with the more vivid yellows.
+	for _, skin := range []uint32{0xffd5b5, 0xf5c9a3, 0xfbc59a, 0xf0b98d, 0xffc890} {
+		if got := pick(skin); got != 6 {
+			t.Errorf("#%06x matched ink %d, want tan", skin, got)
 		}
 	}
 	// Genuinely yellow sources keep their ink, and every ink matches itself.

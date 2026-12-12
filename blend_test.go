@@ -106,26 +106,20 @@ func TestBlendLeavesUnreachableTonesFlat(t *testing.T) {
 			t.Errorf("#%06x used inks %v, want only %d", tone, got, ink)
 		}
 	}
-	// Pale skin stays mostly light grey. A warm ink may be mixed in to tint
-	// it, but never the pure yellows, which made faces yellow before.
+	// Pale skin is tinted with tan, never with the yellows, which made faces
+	// yellow before. The mixture is darker than the source, which no ink can
+	// match, and nearer to it in hue and chroma than plain light grey.
 	for _, tone := range []uint32{0xf8e8d8, 0xf8e0d0, 0xffd5b5} {
 		img := flat(tone, 48, 48)
 		p := colorPlan(img, img.Bounds(), area, 1, referenceInks)
-		grey := 0
 		for _, c := range p.cellRGB {
-			if c == referenceInks[2] {
-				grey++
-			}
-			if c == referenceInks[15] || c == referenceInks[16] {
-				t.Fatalf("#%06x used a pure yellow ink", tone)
+			if c == referenceInks[14] || c == referenceInks[15] || c == referenceInks[16] {
+				t.Fatalf("#%06x used a yellow ink, inks %v", tone, inksUsed(p))
 			}
 		}
-		if grey*2 < len(p.cellRGB) {
-			t.Errorf("#%06x is only %d%% light grey, inks %v", tone, grey*100/len(p.cellRGB), inksUsed(p))
-		}
-		flatGrey := labDistance(toLab(referenceInks[2]), toLab(tone))
-		if got := labDistance(meanLab(p.cellRGB), toLab(tone)); got > flatGrey {
-			t.Errorf("#%06x: mixture misses by %.4f, plain light grey by %.4f", tone, got, flatGrey)
+		want, got, grey := toLab(tone), meanLab(p.cellRGB), toLab(referenceInks[2])
+		if math.Hypot(got.a-want.a, got.b-want.b) > math.Hypot(grey.a-want.a, grey.b-want.b) {
+			t.Errorf("#%06x: inks %v are further from its hue than plain light grey", tone, inksUsed(p))
 		}
 	}
 }
