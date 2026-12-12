@@ -12,10 +12,10 @@
 
 ## 다운로드 및 실행
 
-| 사용하는 Windows 11 PC | v6.5.0 다운로드 |
+| 사용하는 Windows 11 PC | v6.6.0 다운로드 |
 | --- | --- |
-| 인텔·AMD PC (x64) | [x64 ZIP 받기](https://github.com/Trophy198/rust-tattoo/releases/download/v6.5.0/RustTattoo-v6.5-Win11-x64.zip) |
-| 스냅드래곤 등 ARM PC | [ARM64 ZIP 받기](https://github.com/Trophy198/rust-tattoo/releases/download/v6.5.0/RustTattoo-v6.5-Win11-arm64.zip) |
+| 인텔·AMD PC (x64) | [x64 ZIP 받기](https://github.com/Trophy198/rust-tattoo/releases/download/v6.6.0/RustTattoo-v6.6-Win11-x64.zip) |
+| 스냅드래곤 등 ARM PC | [ARM64 ZIP 받기](https://github.com/Trophy198/rust-tattoo/releases/download/v6.6.0/RustTattoo-v6.6-Win11-arm64.zip) |
 
 압축을 풀고 **RustTattoo.exe**를 실행하세요. 두 ZIP 모두 어깨용 용, 도깨비 가면, 수풀 도안과 그림 사용법이 들어 있습니다. **언어 / Language**에서 한국어·영어를 바꾸면 다음 실행에도 선택을 기억합니다.
 

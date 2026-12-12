@@ -12,10 +12,10 @@ The snake and dagger down the center of the chest were painted from the PNG on t
 
 ## Download and run
 
-| Windows 11 PC | v6.5.0 download |
+| Windows 11 PC | v6.6.0 download |
 | --- | --- |
-| Intel or AMD (x64) | [Download x64 ZIP](https://github.com/Trophy198/rust-tattoo/releases/download/v6.5.0/RustTattoo-v6.5-Win11-x64.zip) |
-| Windows on Arm (for example, Snapdragon) | [Download ARM64 ZIP](https://github.com/Trophy198/rust-tattoo/releases/download/v6.5.0/RustTattoo-v6.5-Win11-arm64.zip) |
+| Intel or AMD (x64) | [Download x64 ZIP](https://github.com/Trophy198/rust-tattoo/releases/download/v6.6.0/RustTattoo-v6.6-Win11-x64.zip) |
+| Windows on Arm (for example, Snapdragon) | [Download ARM64 ZIP](https://github.com/Trophy198/rust-tattoo/releases/download/v6.6.0/RustTattoo-v6.6-Win11-arm64.zip) |
 
 Extract the ZIP and run **RustTattoo.exe**. Both packages include a shoulder dragon, a dokkaebi mask, an underbrush design and an illustrated guide. The **Language** selector switches between English and Korean and remembers your choice.
 
